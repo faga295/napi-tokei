@@ -77,23 +77,23 @@
     "workerThreads": false
   },
   "devDependencies": {
-    "@kitschpatrol/chagent": "^0.5.0",
-    "@kitschpatrol/remark-config": "^8.14.0",
-    "@napi-rs/cli": "^3.10.8",
-    "@oxc-node/core": "^0.1.4",
-    "ava": "^8.0.1",
+    "@kitschpatrol/chagent": "^0.11.0",
+    "@kitschpatrol/remark-config": "^8.15.0",
+    "@napi-rs/cli": "^3.13.0",
+    "@oxc-node/core": "^1.3.0",
+    "ava": "^8.6.1",
     "bumpp": "^12.3.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.0",
-    "mdat": "^3.6.2",
-    "npm-run-all2": "^9.0.3",
-    "oxfmt": "^0.73.0",
-    "oxlint": "^1.87.0",
+    "lint-staged": "^17.7.1",
+    "mdat": "^3.8.0",
+    "npm-run-all2": "^9.1.0",
+    "oxfmt": "^0.85.0",
+    "oxlint": "^1.100.0",
     "shx": "^0.4.0",
-    "tinybench": "^6.2.1",
-    "typescript": "^7.0.2"
+    "tinybench": "^6.2.6",
+    "typescript": "^7.1.2"
   },
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
     "node": ">= 18"
   },

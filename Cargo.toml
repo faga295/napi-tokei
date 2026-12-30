@@ -14,12 +14,12 @@ name = "list-languages"
 path = "scripts/list-languages.rs"
 
 [dependencies]
-napi = "3.0.0"
-napi-derive = "3.0.0"
+napi = "3.18.0"
+napi-derive = "3.9.0"
 tokei = "15.0.0"
 
 [build-dependencies]
-napi-build = "2"
+napi-build = "2.8.0"
 
 [profile.release]
 codegen-units = 1
