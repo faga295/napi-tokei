@@ -49,7 +49,8 @@
     "prepublishOnly": "napi prepublish -t npm",
     "test": "ava",
     "version": "napi version",
-    "release": "bumpp --commit %s package.json Cargo.toml index.js --all --execute 'chagent'"
+    "release": "bumpp --commit %s package.json Cargo.toml index.js --all --execute 'pnpm release:prepare'",
+    "release:prepare": "cargo update --workspace && chagent"
   },
   "lint-staged": {
     "*.@(js|ts|tsx)": [
