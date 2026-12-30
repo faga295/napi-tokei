@@ -3,10 +3,8 @@ env:
   DEBUG: napi:*
   APP_NAME: tokei
   MACOSX_DEPLOYMENT_TARGET: '10.13'
-  CARGO_INCREMENTAL: '1'
 permissions:
-  contents: write
-  id-token: write
+  contents: read
 'on':
   push:
     branches:
@@ -37,7 +35,7 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: 'pnpm'
+          package-manager-cache: false
 
       - name: Install
         uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
@@ -47,7 +45,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install
 
-      - name: ESLint
+      - name: Oxlint and readme
         run: pnpm lint
 
       - name: Cargo fmt
@@ -106,27 +104,17 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: pnpm
+          package-manager-cache: false
       - name: Install
         uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: stable
           targets: ${{ matrix.settings.target }}
-      - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-            ~/.napi-rs
-            .cargo-cache
-            target/
-          key: ${{ matrix.settings.target }}-cargo-${{ matrix.settings.host }}
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
         if: ${{ contains(matrix.settings.target, 'musl') || contains(matrix.settings.target, 'freebsd') }}
         with:
           version: 0.15.2
+          use-cache: false
       - name: Install cargo-zigbuild
         uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
         if: ${{ contains(matrix.settings.target, 'musl') || contains(matrix.settings.target, 'freebsd') }}
@@ -134,10 +122,6 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         with:
           tool: cargo-zigbuild
-      - name: Setup toolchain
-        run: ${{ matrix.settings.setup }}
-        if: ${{ matrix.settings.setup }}
-        shell: bash
       - name: Install dependencies
         run: pnpm install
       - name: Setup node x86
@@ -145,7 +129,7 @@ jobs:
         if: matrix.settings.target == 'i686-pc-windows-msvc'
         with:
           node-version: 22
-          cache: pnpm
+          package-manager-cache: false
           architecture: x86
       - name: Build
         run: ${{ matrix.settings.build }}
@@ -223,7 +207,7 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
-          cache: pnpm
+          package-manager-cache: false
           architecture: ${{ matrix.settings.architecture }}
       # use --force to download the all platform/arch dependencies
       - name: Install dependencies
@@ -264,27 +248,28 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
-          cache: pnpm
+          package-manager-cache: false
       - name: Output docker params
         id: docker
+        env:
+          TARGET: ${{ matrix.target }}
+          NODE_VERSION: ${{ matrix.node }}
         run: |
-          node -e "
-            if ('${{ matrix.target }}'.startsWith('aarch64')) {
-              console.log('PLATFORM=linux/arm64')
-            } else if ('${{ matrix.target }}'.startsWith('armv7')) {
-              console.log('PLATFORM=linux/arm/v7')
-            } else {
-              console.log('PLATFORM=linux/amd64')
-            }
-          " >> $GITHUB_OUTPUT
-          node -e "
-            if ('${{ matrix.target }}'.endsWith('-musl')) {
-              console.log('IMAGE=node:${{ matrix.node }}-alpine')
-            } else {
-              console.log('IMAGE=node:${{ matrix.node }}-slim')
-            }
-          " >> $GITHUB_OUTPUT
-          echo "PNPM_STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
+          case "$TARGET" in
+            aarch64*) platform=linux/arm64 ;;
+            armv7*) platform=linux/arm/v7 ;;
+            *) platform=linux/amd64 ;;
+          esac
+          case "$TARGET" in
+            *-musl) image="node:$NODE_VERSION-alpine" ;;
+            *) image="node:$NODE_VERSION-slim" ;;
+          esac
+          store_path="$(pnpm store path --silent)"
+          {
+            echo "PLATFORM=$platform"
+            echo "IMAGE=$image"
+            echo "PNPM_STORE_PATH=$store_path"
+          } >> "$GITHUB_OUTPUT"
       # use --force to download the all platform/arch dependencies
       - name: Install dependencies
         run: pnpm install --force
@@ -312,7 +297,11 @@ jobs:
           args: npm run test
   publish:
     name: Publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the GitHub release and upload bindings
+      id-token: write # npm provenance
     needs:
       - lint
       - test-freebsd
@@ -328,7 +317,7 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: pnpm
+          package-manager-cache: false
       - name: Install dependencies
         run: pnpm install
       - name: Download all artifacts
